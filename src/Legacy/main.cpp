@@ -27,7 +27,6 @@ bool recording = false;
 
 
 bool ClickEvent(int key, bool &clicked){
-
     if (GetAsyncKeyState(key)){
         if(!clicked){
             clicked = true;
