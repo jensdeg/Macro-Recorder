@@ -3,15 +3,15 @@
 #include <stdbool.h>
 #include <windows.h>
 
-#define S_KEY   0x53
-#define P_KEY   0x50
-#define DEL_KEY 0x2E
-#define LMB_KEY 0x01
+typedef struct{
+    int code;
+    bool clicked;
+} Key;
 
-bool S_clicked = false;
-bool P_clicked = false;
-bool DEL_clicked = false;
-bool LMB_clicked = false;
+Key S_Key   = { .code = 0x53 };
+Key P_KEY   = { .code = 0x50 };
+Key DEL_KEY = { .code = 0x2E };
+Key LMB_KEY = { .code = 0x01 };
 
 POINT mousepos;
 
@@ -35,7 +35,7 @@ typedef struct{
         (array).items[(array).count++] = (item);              \
     } while (0)
 
-bool KeyClicked(int key, bool *clicked);
+bool KeyClicked(Key *key);
 void Record(Clicks *clicks);
 void Play(Clicks clicks);
 
@@ -47,13 +47,13 @@ int main(){
     bool recording = false;
     while (true)
     {
-        if (KeyClicked(S_KEY, &S_clicked)){
+        if (KeyClicked(&S_Key)){
             if (!recording) printf("Recording...\n");
             recording = true;
         }
 
         if (recording){
-            if (KeyClicked(DEL_KEY, &DEL_clicked)){
+            if (KeyClicked(&DEL_KEY)){
                 recording = false;
                 Play(clicks);
             }
@@ -63,7 +63,7 @@ int main(){
 }
 
 void Record(Clicks *clicks){
-    if (KeyClicked(LMB_KEY, &LMB_clicked)){
+    if (KeyClicked(&LMB_KEY)){
         GetCursorPos(&mousepos);
         PrintP(mousepos);
         da_append(*clicks, mousepos);
@@ -77,14 +77,14 @@ void Play(Clicks clicks){
     }
 }
 
-bool KeyClicked(int key, bool *clicked){
-    if (GetAsyncKeyState(key) < 0){
-        if(!*clicked){
-            *clicked = true;
+bool KeyClicked(Key *key){
+    if (GetAsyncKeyState(key->code) < 0){
+        if(!key->clicked){
+            key->clicked = true;
             return true;
         }    
     } else {
-        *clicked = false;
+        key->clicked = false;
     }
     return false;
 }
