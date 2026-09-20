@@ -58,6 +58,8 @@ bool KeyClicked(Key *key);
 void Record(Clicks *clicks);
 void Play(Clicks clicks);
 void Save(Clicks clicks, char* Path, char* name);
+Clicks ParseFile(char* FullPath);
+Click ParseLine(char line[]);
 
 void PrintC(Click click); 
 
@@ -86,6 +88,10 @@ int main(){
                 printf("Press 's' to start recording\n");
                 recording = false;
                 Save(clicks, "../out/", "macro.txt");
+
+                Clicks RecordedClicks;
+                RecordedClicks = ParseFile("../out/macro.txt");
+                Play(RecordedClicks);
             }
             Record(&clicks);
         }
@@ -154,13 +160,60 @@ void Save(Clicks clicks, char* Path, char* name){
 
     FILE *file;
 
-    file = fopen(fullpath, "a");
+    file = fopen(fullpath, "w");
     for (size_t i = 0; i < clicks.count; i++){
-        fprintf(file, "%ld, %ld; %d\n", clicks.items[i].x, clicks.items[i].y, clicks.items[i].button);
+        fprintf(file, "%ld;%ld;%d;\n", clicks.items[i].x, clicks.items[i].y, clicks.items[i].button);
     }
 
     fclose(file);
     free(fullpath);
+}
+
+Clicks ParseFile(char* FullPath){
+    FILE *file;
+    Clicks clicks = {0};
+
+    file = fopen(FullPath, "r");
+
+    char line[16];
+    while (fgets(line, sizeof(line), file))
+    {
+        Click click = ParseLine(line);
+        da_append(clicks, click);
+    }
+
+
+    fclose(file);
+    return clicks;
+}
+
+Click ParseLine(char line[]){
+    Click click;
+    char* token = strtok(line, " ; ");
+
+    size_t index = 0;
+
+    while (token != NULL)
+    {
+        switch (index) // this is ugly, probably refactor sometime...
+        {
+            case 0:
+                click.x = atoi(token);
+                break;
+            case 1:
+                click.y = atoi(token);
+                break;
+            case 2:
+                click.button = atoi(token);
+                break;
+            default:
+                break;
+        }
+        token = strtok(NULL, " ; ");
+        index++;
+    }
+
+    return click;
 }
 
 
