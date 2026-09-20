@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <windows.h>
 
+#include "clear.h"
+
 #define DEBUGMODE true
 
 typedef struct{
@@ -28,12 +30,13 @@ typedef struct{
     size_t capacity;
 } Clicks;
 
-Key S_Key   = { .code = 0x53 };
-Key P_KEY   = { .code = 0x50 };
-Key DEL_KEY = { .code = VK_DELETE };
-Key LMB_KEY = { .code = VK_LBUTTON };
-Key RMB_KEY = { .code = VK_RBUTTON };
-Key MMB_KEY = { .code = VK_MBUTTON };
+Key S_Key   = { .code = 0x53        };
+Key P_KEY   = { .code = 0x50        };
+Key DEL_KEY = { .code = VK_DELETE   };
+Key LMB_KEY = { .code = VK_LBUTTON  };
+Key RMB_KEY = { .code = VK_RBUTTON  };
+Key MMB_KEY = { .code = VK_MBUTTON  };
+Key ESC_KEY = { .code = VK_ESCAPE   };
 
 POINT mousepos;
 
@@ -54,23 +57,33 @@ POINT mousepos;
 bool KeyClicked(Key *key);
 void Record(Clicks *clicks);
 void Play(Clicks clicks);
+void Save(Clicks clicks, char* Path, char* name);
 
 void PrintC(Click click); 
 
 int main(){
     Clicks clicks = {0};
     bool recording = false;
+    printf("Press 's' to start recording\n");
+
     while (true)
     {
+        if(KeyClicked(&ESC_KEY)){
+            exit(0);
+        }
+
         if (KeyClicked(&S_Key)){
+            ClearScreen();
             if (!recording) printf("Recording...\nPress 'DEL' to stop recording\n");
             recording = true;
         }
 
         if (recording){
             if (KeyClicked(&DEL_KEY)){
+                ClearScreen();
+                printf("Press 's' to start recording\n");
                 recording = false;
-                Play(clicks);
+                Save(clicks, "../out/", "macro.txt");
             }
             Record(&clicks);
         }
@@ -114,7 +127,10 @@ void Record(Clicks *clicks){
 }
 
 void Play(Clicks clicks){
-    for (size_t i = 0; i < clicks.count; i++){ 
+    for (size_t i = 0; i < clicks.count; i++){
+        if(KeyClicked(&ESC_KEY)){
+            exit(0);
+        } 
         SetCursorPos(clicks.items[i].x, clicks.items[i].y);
         if(clicks.items[i].button == Left){
             mouse_event(MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
@@ -127,6 +143,24 @@ void Play(Clicks clicks){
         }
     }
 }
+
+void Save(Clicks clicks, char* Path, char* name){
+    char* fullpath;
+    fullpath = malloc(strlen(Path) + strlen(name) + 1);
+    strcpy(fullpath, Path);
+    strcat(fullpath, name);
+
+    FILE *file;
+
+    file = fopen(fullpath, "a");
+    for (size_t i = 0; i < clicks.count; i++){
+        fprintf(file, "%ld, %ld; %d\n", clicks.items[i].x, clicks.items[i].y, clicks.items[i].button);
+    }
+
+    fclose(file);
+    free(fullpath);
+}
+
 
 bool KeyClicked(Key *key){
     if (GetAsyncKeyState(key->code) < 0){
