@@ -73,8 +73,10 @@ int main(){
         }
 
         if (KeyClicked(&S_Key)){
-            ClearScreen();
-            if (!recording) printf("Recording...\nPress 'DEL' to stop recording\n");
+            if (!recording){ 
+                ClearScreen();
+                printf("Recording...\nPress 'DEL' to stop recording\n");
+            }
             recording = true;
         }
 
