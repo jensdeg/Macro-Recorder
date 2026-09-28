@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <windows.h>
 
-#include "clear.h"
+#include "clear.c"
 
 #define DEBUGMODE true
 
@@ -54,10 +54,20 @@ POINT mousepos;
         (array).items[(array).count++] = (item);              \
     } while (0)
 
+#define RecordClick(mousebutton, clicks) \
+        GetCursorPos(&mousepos);    \
+        Click click = {             \
+            .button = mousebutton,\
+            .x = mousepos.x,        \
+            .y = mousepos.y         \
+        };                          \
+        PrintC(click);              \
+        da_append(clicks, click);
+
 bool KeyClicked(Key *key);
 void Record(Clicks *clicks);
 void Play(Clicks clicks);
-void Save(Clicks clicks, char* Path, char* name);
+void Save(Clicks *clicks, char* Path, char* name);
 Clicks ParseFile(char* FullPath);
 Click ParseLine(char line[]);
 
@@ -74,6 +84,10 @@ int main(){
             exit(0);
         }
 
+        if(KeyClicked(&P_KEY)){
+            Play(ParseFile("../out/macro.txt"));
+        }
+
         if (KeyClicked(&S_Key)){
             if (!recording){ 
                 ClearScreen();
@@ -87,7 +101,7 @@ int main(){
                 ClearScreen();
                 printf("Press 's' to start recording\n");
                 recording = false;
-                Save(clicks, "../out/", "macro.txt");
+                Save(&clicks, "../out/", "macro.txt");
 
                 Clicks RecordedClicks;
                 RecordedClicks = ParseFile("../out/macro.txt");
@@ -100,37 +114,13 @@ int main(){
 
 void Record(Clicks *clicks){
     if (KeyClicked(&LMB_KEY)){
-        GetCursorPos(&mousepos);
-        Click click = {
-            .button = Left,
-            .x = mousepos.x,
-            .y = mousepos.y
-        };
-        PrintC(click);
-
-        da_append(*clicks, click);
+        RecordClick(Left, *clicks);
     }
     else if (KeyClicked(&RMB_KEY)){
-        GetCursorPos(&mousepos);
-        Click click = {
-            .button = Right,
-            .x = mousepos.x,
-            .y = mousepos.y
-        };
-        PrintC(click);
-
-        da_append(*clicks, click);
+        RecordClick(Right, *clicks);
     }
     else if (KeyClicked(&MMB_KEY)){
-        GetCursorPos(&mousepos);
-        Click click = {
-            .button = Middle,
-            .x = mousepos.x,
-            .y = mousepos.y
-        };
-        PrintC(click);
-
-        da_append(*clicks, click);
+        RecordClick(Middle, *clicks);
     }
 }
 
@@ -152,7 +142,7 @@ void Play(Clicks clicks){
     }
 }
 
-void Save(Clicks clicks, char* Path, char* name){
+void Save(Clicks *clicks, char* Path, char* name){
     char* fullpath;
     fullpath = malloc(strlen(Path) + strlen(name) + 1);
     strcpy(fullpath, Path);
@@ -161,12 +151,22 @@ void Save(Clicks clicks, char* Path, char* name){
     FILE *file;
 
     file = fopen(fullpath, "w");
-    for (size_t i = 0; i < clicks.count; i++){
-        fprintf(file, "%ld;%ld;%d;\n", clicks.items[i].x, clicks.items[i].y, clicks.items[i].button);
+    if(file == NULL){
+        // free/reset clicks and save to defaulth path??
+        printf("errror reading file read file '%s'", fullpath);
+        free(fullpath);
+        return;
     }
+    for (size_t i = 0; i < clicks->count; i++){
+        fprintf(file, "%ld;%ld;%d;\n", clicks->items[i].x, clicks->items[i].y, clicks->items[i].button);
+    }   
 
     fclose(file);
     free(fullpath);
+    free(clicks->items);
+    clicks->items = NULL;
+    clicks->count = 0;
+    clicks->capacity = 0;
 }
 
 Clicks ParseFile(char* FullPath){
@@ -174,14 +174,14 @@ Clicks ParseFile(char* FullPath){
     Clicks clicks = {0};
 
     file = fopen(FullPath, "r");
+    if(file == NULL) return clicks;
 
-    char line[16];
+    char line[32];
     while (fgets(line, sizeof(line), file))
     {
         Click click = ParseLine(line);
         da_append(clicks, click);
     }
-
 
     fclose(file);
     return clicks;
